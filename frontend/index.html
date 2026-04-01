@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resilio Vanguard | Professional Tactical Command</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap"
+        rel="stylesheet">
+</head>
+
+<body>
+    <div id="app">
+        <!-- AUTH GATEWAY -->
+        <div id="gateway-container">
+            <div class="auth-card">
+                <h1>RESILIO_VANGUARD</h1>
+                <div class="role-toggle">
+                    <button id="role-sailor" class="role-btn active" onclick="setRole('sailor')">Sailor Master</button>
+                    <button id="role-officer" class="role-btn" onclick="setRole('port_officer')">Port Officer</button>
+                </div>
+
+                <div id="auth-form" class="space-y-4">
+                    <div id="register-fields" style="display: none;">
+                        <div class="input-group">
+                            <label>Full Personnel Name</label>
+                            <input type="text" id="reg-name" placeholder="SURNAME, GIVEN NAME">
+                        </div>
+                        <div class="input-group">
+                            <label>Identification Number (IMO/PAID)</label>
+                            <input type="text" id="reg-id" placeholder="0000000">
+                        </div>
+                        
+                        <!-- VOYAGE INITIALIZATION (SAILOR ONLY) -->
+                        <div id="voyage-setup" style="display: none;">
+                            <div class="input-group">
+                                <label>Command Source (Port)</label>
+                                <select id="reg-source"></select>
+                            </div>
+                            <div class="input-group">
+                                <label>Operational Destination</label>
+                                <select id="reg-dest"></select>
+                            </div>
+                            <div class="input-group">
+                                <label>Initial Deployment Location</label>
+                                <select id="reg-current"></select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Sector Email</label>
+                        <input type="email" id="auth-email" placeholder="personnel@resilio.com">
+                    </div>
+                    <div class="input-group">
+                        <label>Secure Credential</label>
+                        <input type="password" id="auth-pass" placeholder="********">
+                    </div>
+
+                    <button id="btn-auth-submit" class="btn-auth" onclick="handleAuth()">Initialize Command</button>
+                </div>
+
+                <div class="auth-footer">
+                    <p id="auth-toggle-text">New Personnel? <span onclick="toggleAuthMode()">Register Access</span></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- MAIN DASHBOARD -->
+        <div id="dashboard-container">
+            <header>
+                <div class="logo">
+                    <h1>RESILIO_VANGUARD <span id="user-display"
+                            style="font-family: var(--font-mono); font-size: 0.6rem; color: var(--text-muted); margin-left:10px;"></span></h1>
+                </div>
+                <div class="header-actions">
+                    <button onclick="logout()" class="btn-action"
+                        style="padding: 4px 12px; margin: 0; font-size: 0.6rem; border-color: var(--danger); color: var(--danger);">Terminate Session</button>
+                </div>
+            </header>
+
+            <div class="main-content">
+                <div id="map"></div>
+
+                <aside id="sidebar">
+                    <!-- OPERATIONAL LOG (GLOBAL) -->
+                    <div class="section-card">
+                        <h3>Operational Log [Live]</h3>
+                        <div id="op-log">
+                            <div class="log-entry">System Initialized. Awaiting command sync...</div>
+                        </div>
+                    </div>
+
+                    <!-- SAILOR VIEW: THE BRIDGE -->
+                    <div id="bridge-panel" class="view-panel">
+                        <div class="section-card">
+                            <h3>Vessel Telemetry</h3>
+                            <div class="vitals-grid">
+                                <div class="vital-card">
+                                    <div class="vital-label">Fuel</div>
+                                    <div id="vital-fuel" class="vital-value">0%</div>
+                                    <div class="progress-container"><div id="bar-fuel" class="progress-bar"></div></div>
+                                </div>
+                                <div class="vital-card">
+                                    <div class="vital-label">Provisions</div>
+                                    <div id="vital-provisions" class="vital-value">0%</div>
+                                    <div class="progress-container"><div id="bar-provisions" class="progress-bar"></div></div>
+                                </div>
+                                <div class="vital-card">
+                                    <div class="vital-label">Crew</div>
+                                    <div id="vital-crew" class="vital-value">0</div>
+                                    <div style="font-family: var(--font-mono); font-size: 0.45rem; color: #10b981;">STATUS: READY</div>
+                                </div>
+                            </div>
+                            <div id="vessel-info" style="margin-top: 15px;">
+                                <div class="loading" style="font-family: var(--font-mono); font-size: 0.7rem; color: var(--accent);">Synchronizing...</div>
+                            </div>
+                        </div>
+
+                        <div class="section-card">
+                            <h3>Master Command Panel</h3>
+                            <div class="master-controls">
+                                <button class="sos-btn" id="sos-trigger" onclick="triggerSOS()">SIGNAL SOS</button>
+                                
+                                <div class="control-item">
+                                    <span>AI Autopilot Engagement</span>
+                                    <label class="switch">
+                                        <input type="checkbox" id="autopilot-toggle" onchange="toggleAutopilot()">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+
+                                <div class="control-item">
+                                    <span>Tactical Weather Radar</span>
+                                    <label class="switch">
+                                        <input type="checkbox" id="weather-toggle" onchange="toggleWeather()">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="reroute-suggestion" class="section-card suggestion-box" style="display: none; border: 2px solid var(--accent);">
+                            <h3 style="color: var(--accent); border-color: var(--accent);">MCTS OPTIMIZATION DETECTED</h3>
+                            <p id="suggestion-text" style="font-family: var(--font-mono); font-size: 0.7rem; margin-bottom: 12px;"></p>
+                            <button class="btn-action" onclick="acceptReroute()">Accept Optimized Path</button>
+                        </div>
+
+                        <div class="section-card incident-form">
+                            <h3>Crowdsourced Intel</h3>
+                            <div class="input-group">
+                                <label>Report Operational Anomaly</label>
+                                <select id="incident-category">
+                                    <option value="Mechanical Failure">Mechanical Failure</option>
+                                    <option value="Extreme Weather">Extreme Weather</option>
+                                    <option value="Dock Congestion">Dock Congestion</option>
+                                    <option value="Local Unrest">Local Unrest</option>
+                                </select>
+                            </div>
+                            <textarea id="incident-msg" placeholder="Operational details..."></textarea>
+                            <button class="btn-action" style="border-color: var(--warning); color: var(--warning);" onclick="reportIncident()">Broadcast Intel</button>
+                        </div>
+                    </div>
+
+                    <!-- OFFICER VIEW: THE CONTROL TOWER -->
+                    <div id="tower-panel" class="view-panel">
+                        <div class="section-card">
+                            <h3>Arrival Queue</h3>
+                            <div id="vessel-queue" style="font-family: var(--font-mono); font-size: 0.75rem;">
+                                <div class="loading">Loading manifest...</div>
+                            </div>
+                        </div>
+
+                        <div class="section-card">
+                            <h3>Hub Resource Metrics</h3>
+                            <div id="resource-stats" style="font-family: var(--font-mono); font-size: 0.65rem; color: var(--text-muted);">
+                                <div style="margin-bottom:10px;">Berth Capacity: <span style="color:var(--accent);">78%</span></div>
+                                <div style="margin-bottom:10px;">Tug Availability: <span style="color:var(--accent);">Active [4/6]</span></div>
+                                <div style="margin-bottom:10px;">Fuel Reserves: <span style="color:var(--accent);">92k Tons</span></div>
+                            </div>
+                        </div>
+
+                        <div class="section-card">
+                            <h3>Optimized Truck Scheduling</h3>
+                            <p style="font-family: var(--font-mono); font-size:0.6rem; color: var(--text-muted); margin-bottom:10px;">OR-Tools Freight Algorithm</p>
+                            <div id="truck-slots" class="scroll-area" style="max-height: 200px; font-family: var(--font-mono); font-size: 0.65rem;">
+                                <div class="loading">Calculating slots...</div>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
